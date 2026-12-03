@@ -36,6 +36,9 @@ import { editPageNumber } from "./page-jump";
 
 const STYLE_ID = "zf-evo-strip-host-style";
 const ON_CLASS = "zf-evo-strip-on";
+
+/** On the reader document's root while the strip is shown beside a PDF. */
+const READER_ON_CLASS = "zf-evo-pdf-strip";
 const ANCHORED_CLASS = "zf-evo-strip-anchored";
 
 // Styles for the PDF view's document, which does not load the reader's
@@ -261,12 +264,15 @@ export class PdfStripHost extends StripHost {
 
 	_showColumn(visible) {
 		this.doc.documentElement.classList.toggle(ON_CLASS, visible);
+		// The reader's search bar stands left of the strip (_evo.scss).
+		document.documentElement.classList.toggle(READER_ON_CLASS, visible);
 		// The scrolling area changed width: let pdf.js refit the pages.
 		this.win.dispatchEvent(new this.win.Event("resize"));
 	}
 
 	_applyWidth(px, live = false) {
 		this.doc.documentElement.style.setProperty("--zf-evo-strip-width", px + "px");
+		document.documentElement.style.setProperty("--zf-evo-pdf-strip-width", px + "px");
 		// While dragged, pdf.js is not asked to fit the pages each time.
 		if (this._visible && !live) this.win.dispatchEvent(new this.win.Event("resize"));
 	}
@@ -353,7 +359,7 @@ export class PdfStripHost extends StripHost {
 		if (!el || !info || !el.offsetParent) return false;
 		return editPageNumber(el, {
 			current: info.label || String(info.index + 1),
-			onGo: (pageNumber) => this.view.navigate({ pageNumber }),
+			onGo: pageNumber => this.view.navigate({ pageNumber }),
 			onEnd: () => {
 				delete el.dataset.key;
 				this.setPageInfo(this._pageInfoData);
@@ -649,6 +655,7 @@ export class PdfStripHost extends StripHost {
 		this._resizeObserver.disconnect();
 		this.container.removeEventListener("scroll", this._onScroll);
 		const root = this.doc.documentElement;
+		document.documentElement.classList.remove(READER_ON_CLASS);
 		const wasVisible = root.classList.contains(ON_CLASS);
 		root.classList.remove(ON_CLASS, ANCHORED_CLASS, "zf-evo-strip-timeline", "zf-evo-strip-only", "zf-evo-strip-hovered");
 		this._pageInfo?.remove();

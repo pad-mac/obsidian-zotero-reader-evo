@@ -53,13 +53,13 @@ export function guardHiddenPdfView(view) {
 		const bus = win.PDFViewerApplication?.eventBus;
 		if (!bus || bus.__zfEvoHiddenGuard) return;
 		bus.__zfEvoHiddenGuard = true;
-		const dispatch = bus.dispatch;
-		bus.dispatch = function (name, ...rest) {
+		const busDispatch = bus.dispatch;
+		bus.dispatch = function dispatch(name, ...rest) {
 			if (name === "resize" && hasNoSize(container)) {
 				wasHidden = true;
-				return;
+				return undefined;
 			}
-			return dispatch.call(this, name, ...rest);
+			return busDispatch.call(this, name, ...rest);
 		};
 	};
 	wrapBus();

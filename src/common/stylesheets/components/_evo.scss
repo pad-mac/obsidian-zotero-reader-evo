@@ -122,6 +122,12 @@ body.zf-evo-side-strip {
 	}
 }
 
+// The reader's search bar beside a PDF with the strip (strip-host-pdf.js):
+// left of the strip, not over its head.
+html.zf-evo-pdf-strip .primary-view .find-popup {
+	inset-inline-end: calc(var(--zf-evo-pdf-strip-width, 320px) + 15px);
+}
+
 // ---------------------------------------------------------------------
 // Note strip (src/evo/).
 //
@@ -147,6 +153,8 @@ html.zf-evo-strip-doc {
 	// theme, a lighter grey in a dark one), and room above and below.
 	--zf-evo-comment-fill: color-mix(in srgb, var(--text-normal, #222) 6%, transparent);
 	--zf-evo-comment-pad: 5px;
+	// Left and right of a comment's text inside its bubble.
+	--zf-evo-bubble-pad: 6px;
 	--zf-evo-surface: var(--color-toolbar, var(--background-primary, #fff));
 	--zf-evo-rule: var(--background-modifier-border, rgba(128, 128, 128, 0.3));
 
@@ -247,10 +255,12 @@ html.zf-evo-strip-doc {
 		cursor: col-resize;
 		touch-action: none;
 
+		// A neutral line, as the panes' edges in Obsidian (no accent).
+		transition: background-color 120ms ease-out;
+
 		&:hover,
 		&.is-dragging {
-			background-color: var(--interactive-accent, var(--text-accent, #5b5bd6));
-			opacity: 0.5;
+			background-color: var(--background-modifier-border-hover, rgba(128, 128, 128, 0.35));
 		}
 	}
 
@@ -687,13 +697,22 @@ html.zf-evo-strip-doc {
 			stroke-width: var(--icon-stroke, 1.75px);
 		}
 
-		&:hover {
+		&:hover,
+		&:focus-visible {
 			background-color: var(--background-modifier-hover, rgba(128, 128, 128, 0.15));
 		}
 
-		// On: shown by the colour of the icon, not by a pressed look.
+		// No ring once clicked (Obsidian's styles give a focused button one).
+		&:focus,
+		&:focus-visible {
+			outline: none;
+			box-shadow: none;
+		}
+
+		// On: the icon says so (its own drawing); only a little stronger,
+		// no accent colour.
 		&.is-on {
-			color: var(--interactive-accent, var(--text-accent, #5b5bd6));
+			color: var(--text-normal, #222);
 		}
 	}
 
@@ -792,11 +811,24 @@ html.zf-evo-strip-doc {
 		overflow-wrap: anywhere;
 
 		// The text keeps the gutter (lined up with what was marked); the
-		// grey goes from edge to edge.
+		// grey is a rounded bubble round it, starting after the colour bar
+		// (as much room left of the text as right of it).
 		&.is-comment {
+			isolation: isolate;
 			padding-block: var(--zf-evo-comment-pad);
-			background-color: var(--zf-evo-comment-fill);
+			padding-inline-end: calc(var(--zf-evo-bubble-pad) + 4px);
 			cursor: text;
+
+			&::before {
+				content: "";
+				position: absolute;
+				z-index: -1;
+				inset-block: 0;
+				inset-inline: calc(var(--zf-evo-gutter) - var(--zf-evo-bubble-pad)) 4px;
+				border-radius: 6px;
+				background-color: var(--zf-evo-comment-fill);
+				pointer-events: none;
+			}
 		}
 
 		// Alt held while pressing: the text is selected, not dragged.
@@ -814,19 +846,6 @@ html.zf-evo-strip-doc {
 
 	.zf-evo-row + .zf-evo-row {
 		margin-top: 4px;
-	}
-
-	// Opened (rounded): the grey follows the corners it touches.
-	.zf-evo-card.is-active .zf-evo-row.is-comment {
-		&:first-child {
-			border-start-start-radius: 4px;
-			border-start-end-radius: 4px;
-		}
-
-		&:last-child {
-			border-end-start-radius: 4px;
-			border-end-end-radius: 4px;
-		}
 	}
 
 	// A note (no highlight): its page number on the comment's first line.

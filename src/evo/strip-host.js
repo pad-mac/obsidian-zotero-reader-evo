@@ -95,6 +95,33 @@ function clampWidth(width) {
 }
 
 /**
+ * Obsidian places a popup for something inside a frame (the `[[` link
+ * suggestions, a link's hover preview) by walking up the frames, asking each
+ * frame's element for `.win` — a getter its enhance.js puts on `Node` in the
+ * windows that load it. The reader's document and the strip's load it; the
+ * view's frame between them (pdf.js's, a snapshot's) does not, so the walk
+ * failed there and the popup never opened. That frame gets the two getters,
+ * as enhance.js defines them (not the whole of it: it extends built-ins
+ * pdf.js and the page also use).
+ */
+export function lendFrameGetters(win) {
+	const proto = win?.Node?.prototype;
+	if (!proto || Object.prototype.hasOwnProperty.call(proto, "win")) return;
+	Object.defineProperty(proto, "doc", {
+		get() {
+			return this.ownerDocument || win.document;
+		},
+		configurable: true,
+	});
+	Object.defineProperty(proto, "win", {
+		get() {
+			return this.doc.defaultView || win;
+		},
+		configurable: true,
+	});
+}
+
+/**
  * The frames, and what does not depend on where they stand. A subclass puts
  * the column somewhere (`_build(parent)`) and answers for places in its
  * document. Made for one view of the reader (`reader._primaryView`).
@@ -107,6 +134,7 @@ export class StripHost {
 		if (!this.doc?.body) {
 			throw new Error("The view's document is not ready");
 		}
+		lendFrameGetters(this.win);
 		this._listeners = new Set();
 		this._collapsed = !this.canAnchor;
 		this._visible = false;

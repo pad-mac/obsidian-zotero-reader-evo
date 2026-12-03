@@ -751,6 +751,15 @@ function ItemEditorHost() {
 }
 
 /** Lucide's sliders-horizontal: the page filter. */
+// Lucide's "search", as Obsidian's.
+function IconSearch() {
+	return (
+		<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+			<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+		</svg>
+	);
+}
+
 function IconFilter() {
 	return (
 		<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -842,7 +851,7 @@ function ViewAction({ action, onAction }) {
 
 function StripHead({
 	host, annotations, settings, colors, paged, foldable, allFolded, readOnly, pageLabels,
-	onToggleColor, onToggleHighlights, onAction, onFilter, onFoldAll,
+	onToggleColor, onToggleHighlights, onAction, onFilter, onFoldAll, findOpen, onFind,
 }) {
 	const swatches = useMemo(() => {
 		const used = usedColors(annotations, PALETTE);
@@ -890,6 +899,18 @@ function StripHead({
 				>
 					<IconHighlights on={showHighlights}/>
 				</button>
+				{!settings.stripOnly && (
+					<button
+						type="button"
+						className={cx("zf-evo-tool", { "is-on": findOpen })}
+						title={findOpen ? "Close search" : "Search the document"}
+						aria-pressed={findOpen}
+						data-tool="find"
+						onClick={onFind}
+					>
+						<IconSearch/>
+					</button>
+				)}
 				{foldable && (
 					<button
 						type="button"
@@ -1069,6 +1090,7 @@ function Strip({
 
 	// Selecting an annotation on the page opens its comment in the strip.
 	const selected = state.selectedAnnotationIDs;
+	const openedFromPage = useRef(null);
 	useEffect(() => {
 		if (selected.length === 1) {
 			const id = selected[0];
@@ -1077,6 +1099,8 @@ function Strip({
 			if (!annotation || readOnly || annotation.readOnly) return;
 			if (!["highlight", "underline", "note", "image", "ink"].includes(annotation.type)) return;
 			if (draftRef.current) endDraft();
+			// ZotFlow Evo: opened from the page: brought to the middle.
+			openedFromPage.current = id;
 			activate(id);
 		}
 		else if (!selected.length && activeRef.current && !draftRef.current) {
@@ -1123,14 +1147,17 @@ function Strip({
 	}, [activeId, collapsed, host]);
 
 	// As a list, the strip scrolls by itself: bring the opened entry into
-	// view; one just made (not there before) to the middle if it would be
-	// in the lower half (revealNewEntry).
+	// view; one just made (not there before), or one clicked on the page,
+	// to the middle if it would be in the lower half or out of view
+	// (revealNewEntry), smoothly.
 	const knownIds = useRef(null);
 	useEffect(() => {
+		const fromPage = openedFromPage.current === activeId;
+		openedFromPage.current = null;
 		if (!activeId || !collapsed) return;
 		const el = host.stripDoc.querySelector(`[data-entry-id="${CSS.escape(activeId)}"]`);
 		const isNew = knownIds.current && !knownIds.current.has(activeId);
-		if (isNew) revealNewEntry(host, el);
+		if (isNew || fromPage) revealNewEntry(host, el);
 		else el?.scrollIntoView({ block: "nearest" });
 	}, [activeId, collapsed, host]);
 
@@ -1684,6 +1711,11 @@ function StripRoot({ host, state, settings, paged, ...handlers }) {
 		reportNoteStripAction(id, x, y);
 	}, [host]);
 
+	// The reader's own search (its toolbar's magnifier), also with the toolbar hidden.
+	const toggleFind = useCallback(() => {
+		window._reader?.toggleFindPopup?.({ primary: true });
+	}, []);
+
 	return (
 		<>
 			{createPortal(
@@ -1702,6 +1734,8 @@ function StripRoot({ host, state, settings, paged, ...handlers }) {
 					onFoldAll={foldAll}
 					readOnly={!!state.readOnly}
 					pageLabels={state.pageLabels}
+					findOpen={!!state.primaryViewFindState?.popupOpen}
+					onFind={toggleFind}
 				/>,
 				host.headMount
 			)}
