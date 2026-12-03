@@ -75,6 +75,8 @@ import { getPageBlockSpan } from '../../structured-document-text/src/pages';
 import { getBlockNodeByRef } from '../common/sdt/position-mapper';
 import { PDFNativeTextSelection } from './native-text-selection';
 import { getScrollTarget } from './scroll-target.mjs';
+// ZotFlow Evo: no refit to nothing in a hidden tab, a redraw when shown
+import { guardHiddenPdfView } from '../evo/hidden-view-guard.js';
 
 // How many recently used off-screen pages to keep rendered, in addition to the
 // visible pages and their immediate neighbors. pdf.js's own buffer keeps 10
@@ -254,6 +256,7 @@ class PDFView {
 				catch (e) {
 				}
 				setOptions();
+				guardHiddenPdfView(this); // ZotFlow Evo
 				this._iframeWindow.onDestroyPage = this._handlePageDestroy.bind(this);
 				this._iframeWindow.PDFViewerApplication.onPassword = handlePasswordRequest;
 				if (this._preview) {

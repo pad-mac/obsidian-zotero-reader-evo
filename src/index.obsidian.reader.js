@@ -13,6 +13,7 @@ import {
 	startFind,
 	syncThemeFollowers,
 	hidePagesEarly,
+	forceDocumentScrollbar,
 } from "./obsidian-evo";
 import { hoverViewScrollbar } from "./evo/scrollbar-hover";
 import { flattenOutline } from "./evo/strip-layout.mjs";
@@ -365,6 +366,8 @@ export default class ZoteroReaderAdapter {
 
 		document.head.prepend(scrollbarStyle);
 		document.head.prepend(varsStyle);
+		// ZotFlow Evo: a snapshot's own scrollbar style does not win.
+		if (this.reader?._type && this.reader._type !== "pdf") forceDocumentScrollbar(document);
 	}
 
 	applyPageBackgroundColor(document) {
@@ -458,6 +461,25 @@ export default class ZoteroReaderAdapter {
 		if (!this.reader?.canNavigateBack) return false;
 		this.reader.navigateBack();
 		return true;
+	}
+
+	/** ZotFlow Evo: to a page, as typed in Zotero's page field (a page label, else its number). */
+	evoGoToPage(value) {
+		const view = this.reader?._lastView;
+		const pageNumber = String(value ?? "").trim();
+		if (!view?.navigate || !pageNumber) return false;
+		view.navigate({ pageNumber });
+		return true;
+	}
+
+	/**
+	 * ZotFlow Evo: opens the field for a page on the page number beside the
+	 * strip. False when it is not shown (the plugin then opens its own, in
+	 * the view's header).
+	 */
+	evoEditPage() {
+		const host = this.reader?._primaryView?._evoStripHost;
+		return !!host?.editPage?.();
 	}
 
 	/**

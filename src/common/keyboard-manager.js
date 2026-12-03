@@ -8,6 +8,7 @@ import {
 	setCaretToEnd
 } from './lib/utilities';
 import { ANNOTATION_COLORS } from './defines';
+import { pickSelectionColorByKey } from '../obsidian-evo'; // ZotFlow Evo
 
 export class KeyboardManager {
 	constructor(options) {
@@ -125,6 +126,13 @@ export class KeyboardManager {
 				this._reader.setReadAloudAnnotationType(key === 'h' ? 'highlight' : 'underline');
 				return;
 			}
+		}
+
+		// ZotFlow Evo: 1–8 over a text selection pick the bubble's colour.
+		if (!isTextBox(event.target) && pickSelectionColorByKey(this._reader, key, ANNOTATION_COLORS)) {
+			event.preventDefault();
+			event.stopPropagation();
+			return;
 		}
 
 		if (!isTextBox(event.target)) {

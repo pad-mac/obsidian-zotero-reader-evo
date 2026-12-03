@@ -32,6 +32,7 @@ import { getSortIndex } from "../pdf/selection";
 import { PDF_NOTE_DIMENSIONS } from "../common/defines";
 import { StripHost, COLUMN_ID, FRAME_ID, HEAD_ID } from "./strip-host";
 import { LINE_HEIGHT, lastOnPage, lineAt, pageStartSlot, sortIndexOf } from "./strip-layout.mjs";
+import { editPageNumber } from "./page-jump";
 
 const STYLE_ID = "zf-evo-strip-host-style";
 const ON_CLASS = "zf-evo-strip-on";
@@ -151,9 +152,23 @@ html.${ANCHORED_CLASS}.zf-evo-strip-timeline #${FRAME_ID} {
 	line-height: 16px;
 	font-variant-numeric: tabular-nums;
 	font-feature-settings: "tnum";
-	pointer-events: none;
+	cursor: pointer;
 	opacity: 0;
-	transition: opacity 140ms ease-out;
+	transition: opacity 140ms ease-out, background-color 120ms ease-out;
+}
+.zf-evo-page-info:hover { background-color: var(--background-modifier-hover, rgba(0, 0, 0, 0.06)); }
+.zf-evo-page-info.is-editing { cursor: text; padding: 0 3px; }
+.zf-evo-page-input {
+	margin: 0;
+	padding: 2px 4px;
+	border: 0;
+	border-radius: 3px;
+	outline: none;
+	background-color: var(--background-modifier-form-field, rgba(0, 0, 0, 0.06));
+	color: var(--text-normal, #333);
+	font: inherit;
+	text-align: center;
+	box-shadow: none;
 }
 html.${ON_CLASS} .zf-evo-page-info { display: flex; opacity: 1; }
 html.zf-evo-strip-only .zf-evo-page-info { display: none; }
@@ -223,7 +238,14 @@ export class PdfStripHost extends StripHost {
 		// The page being read, beside the strip (setPageInfo()).
 		this._pageInfo = this.doc.createElement("div");
 		this._pageInfo.className = "zf-evo-page-info";
-		this._pageInfo.setAttribute("aria-hidden", "true");
+		this._pageInfo.setAttribute("role", "button");
+		this._pageInfo.title = "Go to page";
+		// Clicked: a field to jump to a page (evo/page-jump.js).
+		this._pageInfo.addEventListener("click", (event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			this.editPage();
+		});
 		main.appendChild(this._pageInfo);
 
 		// Zoom, page sizes arriving, the pane being resized: all change the
@@ -324,9 +346,26 @@ export class PdfStripHost extends StripHost {
 		}
 	}
 
+	/** Opens the field to jump to a page; false when the page is not shown here. */
+	editPage() {
+		const el = this._pageInfo;
+		const info = this._pageInfoData;
+		if (!el || !info || !el.offsetParent) return false;
+		return editPageNumber(el, {
+			current: info.label || String(info.index + 1),
+			onGo: (pageNumber) => this.view.navigate({ pageNumber }),
+			onEnd: () => {
+				delete el.dataset.key;
+				this.setPageInfo(this._pageInfoData);
+			},
+		});
+	}
+
 	setPageInfo(info) {
 		const el = this._pageInfo;
 		if (!el) return;
+		this._pageInfoData = info;
+		if (el.classList.contains("is-editing")) return;
 		const key = info ? `${info.label}|${info.index}|${info.count}` : "";
 		if (el.dataset.key === key) return;
 		el.dataset.key = key;

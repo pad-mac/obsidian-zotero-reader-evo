@@ -136,8 +136,11 @@ body.zf-evo-side-strip {
 // ---------------------------------------------------------------------
 
 html.zf-evo-strip-doc {
+	// Both set by the strip host from the plugin's font size (setFontSize());
+	// these are the values of a 13px strip.
 	--zf-evo-line: 20px;
 	--zf-evo-font-size: 13px;
+	--zf-evo-line-ratio: calc(20 / 13);
 	// Left of the text: room for the colour bar of what was marked.
 	--zf-evo-gutter: 18px;
 	// A comment's ground: the text colour, faint (light grey in a light
@@ -194,8 +197,9 @@ html.zf-evo-strip-doc {
 		gap: 8px;
 		padding: 5px 10px 0;
 		color: var(--text-muted, #666);
-		font-size: 12px;
-		line-height: 18px;
+		// The strip's text size, as the title below (12px / 14px at 13px).
+		font-size: calc(var(--zf-evo-font-size) * 12 / 13);
+		line-height: calc(var(--zf-evo-font-size) * 18 / 13);
 	}
 
 	.zf-evo-head-authors {
@@ -221,9 +225,9 @@ html.zf-evo-strip-doc {
 	.zf-evo-head-title {
 		padding: 1px 10px 0;
 		color: var(--text-muted, #666);
-		font-size: 14px;
+		font-size: calc(var(--zf-evo-font-size) * 14 / 13);
 		font-weight: 500;
-		line-height: 19px;
+		line-height: calc(var(--zf-evo-font-size) * 19 / 13);
 		overflow-wrap: anywhere;
 	}
 
@@ -879,7 +883,7 @@ html.zf-evo-strip-doc {
 		inset-inline-start: var(--zf-evo-gutter);
 		z-index: 1;
 		color: var(--text-faint, #999);
-		font-size: 11px;
+		font-size: calc(var(--zf-evo-font-size) * 11 / 13);
 		line-height: var(--zf-evo-line);
 		font-variant-numeric: tabular-nums;
 		font-feature-settings: "tnum";
@@ -1082,7 +1086,7 @@ html.zf-evo-strip-doc {
 
 	.zf-evo-card .obsidian-app {
 		--font-text-size: var(--zf-evo-font-size);
-		--line-height-normal: calc(20 / 13);
+		--line-height-normal: var(--zf-evo-line-ratio);
 		--file-margins: 0px;
 		--file-line-width: 100%;
 		--p-spacing: 0px;

@@ -344,6 +344,47 @@ export function syncThemeFollowers() {
  * ------------------------------------------------------------------ */
 
 /** Show or hide the reader's toolbar. Layout follows in `_evo.scss`. */
+/**
+ * A snapshot's (or an EPUB's) own scrollbar style wins over the reader's
+ * thin one: a page that sets `scrollbar-width` or `scrollbar-color` makes
+ * Chromium drop `::-webkit-scrollbar` styling and draw its thick default
+ * bar, and a page's own `::-webkit-scrollbar` rules come after ours. So the
+ * reader's (Obsidian's) scrollbar is put last and made to win, on the
+ * page's scrolling root. Not for PDFs: their view is the reader's own.
+ */
+const DOC_SCROLLBAR_STYLE_ID = "zf-evo-doc-scrollbar";
+const DOC_SCROLLBAR_CSS = `
+html, body { scrollbar-width: auto !important; scrollbar-color: auto !important; }
+html::-webkit-scrollbar, body::-webkit-scrollbar {
+	width: var(--scrollbar-width, 12px) !important;
+	height: var(--scrollbar-height, 12px) !important;
+	background-color: transparent !important;
+}
+html::-webkit-scrollbar-track, body::-webkit-scrollbar-track,
+html::-webkit-scrollbar-corner, body::-webkit-scrollbar-corner { background: transparent !important; }
+html::-webkit-scrollbar-button, body::-webkit-scrollbar-button { display: none !important; }
+html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb {
+	background-color: var(--scrollbar-thumb-bg, rgba(128, 128, 128, 0.35)) !important;
+	border-radius: var(--scrollbar-radius, 12px) !important;
+	background-clip: padding-box !important;
+	border: var(--scrollbar-border-width, 3px) solid transparent !important;
+	min-height: 45px;
+}
+html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover,
+html::-webkit-scrollbar-thumb:active, body::-webkit-scrollbar-thumb:active {
+	background-color: var(--scrollbar-active-thumb-bg, rgba(128, 128, 128, 0.55)) !important;
+}`;
+
+export function forceDocumentScrollbar(doc) {
+	if (!doc?.head) return;
+	doc.getElementById(DOC_SCROLLBAR_STYLE_ID)?.remove();
+	const style = doc.createElement("style");
+	style.id = DOC_SCROLLBAR_STYLE_ID;
+	style.textContent = DOC_SCROLLBAR_CSS;
+	// Last in the document: after the page's own styles.
+	(doc.body || doc.head).appendChild(style);
+}
+
 export function applyToolbarHidden(hidden) {
 	document.body?.classList.toggle(TOOLBAR_HIDDEN_CLASS, !!hidden);
 }
@@ -363,6 +404,28 @@ let selectionToolToggle = false;
  */
 export function selectionToolToggleShown() {
 	return selectionToolToggle;
+}
+
+/**
+ * Keys 1–8 over a text selection: the colour bubble's colour of that place
+ * (yellow, red, green, blue, purple, magenta, orange, gray), as a click on
+ * it. Returns whether the key was taken (`common/keyboard-manager.js`).
+ */
+export function pickSelectionColorByKey(reader, key, colors) {
+	if (!/^[1-8]$/.test(key)) return false;
+	let state = reader?._state;
+	if (!state || state.readOnly) return false;
+	let primary = !!state.primaryViewSelectionPopup;
+	let popup = primary ? state.primaryViewSelectionPopup : state.secondaryViewSelectionPopup;
+	let color = colors[parseInt(key) - 1]?.[1];
+	if (!popup?.annotation || !color) return false;
+	let type = selectionToolToggleShown() ? state.textSelectionAnnotationMode : "highlight";
+	reader._annotationManager.addAnnotation({ ...popup.annotation, type, color });
+	reader.setSelectedAnnotations([]);
+	// As after a click on the bubble: the selection and its bubble go.
+	(primary ? reader._primaryView : reader._secondaryView)?.clearSelection?.();
+	reader._updateState({ [primary ? "primaryViewSelectionPopup" : "secondaryViewSelectionPopup"]: null });
+	return true;
 }
 
 export function applyNoteStrip(reader, settings) {

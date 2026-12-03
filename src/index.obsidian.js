@@ -79,6 +79,12 @@ import { initializeEditorMathJax } from "./obsidian-mathjax.js";
 			async evoNavigateBack() {
 				return readerAdapter.evoNavigateBack();
 			},
+			async evoGoToPage(value) {
+				return readerAdapter.evoGoToPage(value);
+			},
+			async evoEditPage() {
+				return readerAdapter.evoEditPage();
+			},
 			// ZotFlow Evo: the outline and page for a book section (the command).
 			async evoSectionContext() {
 				return readerAdapter.evoSectionContext();

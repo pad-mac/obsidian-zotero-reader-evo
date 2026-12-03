@@ -21,6 +21,7 @@
  */
 
 import { STRIP_ONLY_CLASS, followTheme, unfollowTheme } from "../obsidian-evo";
+import { BASE_FONT_SIZE, lineHeightFor, setLineHeight } from "./strip-layout.mjs";
 
 export const COLUMN_ID = "zf-evo-strip-column";
 export const FRAME_ID = "zf-evo-strip-frame";
@@ -464,6 +465,26 @@ export class StripHost {
 			handle.addEventListener("pointerup", end);
 			handle.addEventListener("pointercancel", end);
 		});
+	}
+
+	/**
+	 * The strip's text size in pixels (the head's follows it), and its line
+	 * height with it: the lines entries are placed on beside the page.
+	 */
+	setFontSize(px) {
+		const size = Number.isFinite(px) ? Math.max(9, Math.min(28, px)) : BASE_FONT_SIZE;
+		if (size === this._fontSize) return;
+		this._fontSize = size;
+		const line = lineHeightFor(size);
+		setLineHeight(line);
+		for (const doc of [this.headDoc, this.stripDoc]) {
+			const root = doc?.documentElement;
+			if (!root) continue;
+			root.style.setProperty("--zf-evo-font-size", `${size}px`);
+			root.style.setProperty("--zf-evo-line", `${line}px`);
+			root.style.setProperty("--zf-evo-line-ratio", String(line / size));
+		}
+		this._geometryChanged();
 	}
 
 	/** As a list (true), or every entry beside its place (false; only where `canAnchor`). */

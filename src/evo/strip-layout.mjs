@@ -3,8 +3,25 @@
  * DOM, so the rules can be tested on their own (test/evo/strip-layout.test.mjs).
  */
 
-/** Height of one strip line in CSS pixels. Keep in step with `--zf-evo-line` in `_evo.scss`. */
-export const LINE_HEIGHT = 20;
+/**
+ * Height of one strip line in CSS pixels: 20 for the 13px text it had
+ * first. The strip host sets it with `--zf-evo-line` (`setLineHeight()`)
+ * when the font size changes; importers see the new value.
+ */
+export let LINE_HEIGHT = 20;
+
+/** The strip's text size the line height was made for. */
+export const BASE_FONT_SIZE = 13;
+
+/** The line height for a text size: the same proportion as 20 / 13. */
+export function lineHeightFor(fontSize) {
+	return Math.round(fontSize * 20 / BASE_FONT_SIZE);
+}
+
+/** For the strip host only. */
+export function setLineHeight(px) {
+	LINE_HEIGHT = px;
+}
 
 /** Lines a comment keeps when the next one starts on its line. */
 export const CLAMP_LINES = 2;
@@ -73,7 +90,8 @@ export function layoutCards(items, { lineHeight = LINE_HEIGHT, clampLines = CLAM
  * comments far from the screen need not be rendered to be placed.
  */
 export function estimateHeight(text, widthPx, lineHeight = LINE_HEIGHT) {
-	const perLine = Math.max(12, Math.floor((widthPx - 64) / 6.6));
+	// About 6.6px a character at 13px; wider with the text.
+	const perLine = Math.max(12, Math.floor((widthPx - 64) / (6.6 * lineHeight / 20)));
 	let lines = 0;
 	for (const paragraph of String(text || "").split("\n")) {
 		lines += Math.max(1, Math.ceil(paragraph.length / perLine));

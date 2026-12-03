@@ -1027,6 +1027,10 @@ function Strip({
 		root.style.setProperty("--zf-evo-highlight-opacity", String(highlightOpacity));
 		host.stripDoc.body?.classList.toggle("zf-evo-quotes", !!look.quotes);
 	}, [host, spacing, highlightOpacity, look.quotes]);
+	// ZotFlow Evo: the text size (the plugin's: the editor's by default).
+	useEffect(() => {
+		host.setFontSize(look.fontSize);
+	}, [host, look.fontSize]);
 	useEffect(() => {
 		host.setCollapsed(collapsed);
 	}, [host, collapsed]);
@@ -1739,10 +1743,14 @@ function useStripHost(view, type) {
 			return undefined;
 		}
 		created.ready.then(() => {
-			if (!gone) setHost(created);
+			if (gone) return;
+			// The plugin's "Go to page" opens the field on it (evoEditPage()).
+			view._evoStripHost = created;
+			setHost(created);
 		});
 		return () => {
 			gone = true;
+			if (view._evoStripHost === created) delete view._evoStripHost;
 			created.destroy();
 			setHost(null);
 		};
