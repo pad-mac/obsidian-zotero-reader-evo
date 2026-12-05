@@ -147,14 +147,15 @@ html.zf-evo-strip-doc {
 	--zf-evo-line: 20px;
 	--zf-evo-font-size: 13px;
 	--zf-evo-line-ratio: calc(20 / 13);
-	// Left of the text: room for the colour bar of what was marked.
-	--zf-evo-gutter: 18px;
+	// Left of the text: room for the colour bar of what was marked, and
+	// for a gap between that bar and a comment's bubble.
+	--zf-evo-gutter: 22px;
 	// A comment's ground: the text colour, faint (light grey in a light
 	// theme, a lighter grey in a dark one), and room above and below.
 	--zf-evo-comment-fill: color-mix(in srgb, var(--text-normal, #222) 6%, transparent);
 	--zf-evo-comment-pad: 5px;
 	// Left and right of a comment's text inside its bubble.
-	--zf-evo-bubble-pad: 6px;
+	--zf-evo-bubble-pad: 8px;
 	--zf-evo-surface: var(--color-toolbar, var(--background-primary, #fff));
 	--zf-evo-rule: var(--background-modifier-border, rgba(128, 128, 128, 0.3));
 
@@ -825,7 +826,7 @@ html.zf-evo-strip-doc {
 				z-index: -1;
 				inset-block: 0;
 				inset-inline: calc(var(--zf-evo-gutter) - var(--zf-evo-bubble-pad)) 4px;
-				border-radius: 6px;
+				border-radius: 10px;
 				background-color: var(--zf-evo-comment-fill);
 				pointer-events: none;
 			}
